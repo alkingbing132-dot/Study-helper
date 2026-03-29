@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyArc — Planner</title>
+<meta name="theme-color" content="#0d0f14" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="StudyArc" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0f14; --surface: #14171f; --card: #1a1e29; --border: #252b3b;
+  --accent: #6ee7b7; --accent2: #818cf8; --accent3: #f472b6;
+  --text: #e2e8f0; --muted: #64748b; --radius: 14px;
+  --grid-color: rgba(110,231,183,.03);
+}
+[data-theme="aurora"] {
+  --bg: #080c14; --surface: #0d1220; --card: #111827; --border: #1e2a3a;
+  --accent: #38bdf8; --accent2: #a78bfa; --accent3: #34d399;
+  --text: #e0f2fe; --muted: #4b6380; --grid-color: rgba(56,189,248,.03);
+}
+[data-theme="ember"] {
+  --bg: #120a0a; --surface: #1c1010; --card: #241414; --border: #361d1d;
+  --accent: #fb923c; --accent2: #f87171; --accent3: #fbbf24;
+  --text: #fef3c7; --muted: #78502e; --grid-color: rgba(251,146,60,.03);
+}
+[data-theme="galaxy"] {
+  --bg: #09080f; --surface: #100e1c; --card: #181528; --border: #251f3d;
+  --accent: #c084fc; --accent2: #67e8f9; --accent3: #f472b6;
+  --text: #ede9fe; --muted: #5b4b8a; --grid-color: rgba(192,132,252,.03);
+}
+[data-theme="sage"] {
+  --bg: #080f0d; --surface: #0e1812; --card: #131f17; --border: #1d2e22;
+  --accent: #86efac; --accent2: #6ee7b7; --accent3: #fde047;
+  --text: #f0fdf4; --muted: #3d6b52; --grid-color: rgba(134,239,172,.03);
+}
+
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'DM Mono', monospace; min-height: 100vh; overflow-x: hidden;
+  transition: background .4s, color .3s;
+}
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 40px 40px; pointer-events: none; z-index: 0;
+}
+.blob { position: fixed; border-radius: 50%; filter: blur(130px); opacity: .1; pointer-events: none; z-index: 0; transition: background .4s; }
+.blob-1 { width: 500px; height: 500px; background: var(--accent); top: -150px; right: -100px; }
+.blob-2 { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; left: -100px; }
+
+.app { position: relative; z-index: 1; max-width: 880px; margin: 0 auto; padding: 36px 20px 80px; }
+
+header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 36px; padding-bottom: 20px; border-bottom: 1px solid var(--border);
+}
+.logo { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -1px; }
+.logo span { color: var(--accent); }
+.date-badge { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
+
+/* Theme dots */
+.theme-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.theme-dot {
+  width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+  border: 2px solid transparent; transition: all .2s; flex-shrink: 0;
+}
+.theme-dot:hover { transform: scale(1.25); }
+.theme-dot.active { border-color: var(--text); }
+.theme-dot[data-t="default"] { background: linear-gradient(135deg,#6ee7b7,#818cf8); }
+.theme-dot[data-t="aurora"]  { background: linear-gradient(135deg,#38bdf8,#a78bfa); }
+.theme-dot[data-t="ember"]   { background: linear-gradient(135deg,#fb923c,#f87171); }
+.theme-dot[data-t="galaxy"]  { background: linear-gradient(135deg,#c084fc,#67e8f9); }
+.theme-dot[data-t="sage"]    { background: linear-gradient(135deg,#86efac,#fde047); }
+
+/* Week strip */
+.week-strip { display: flex; gap: 8px; margin-bottom: 28px; overflow-x: auto; padding-bottom: 4px; }
+.week-strip::-webkit-scrollbar { height: 3px; }
+.week-strip::-webkit-scrollbar-track { background: var(--border); border-radius: 4px; }
+.week-strip::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+.day-pill {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
+  gap: 4px; padding: 10px 16px; border-radius: 40px;
+  border: 1px solid var(--border); cursor: pointer; transition: all .2s;
+  background: var(--surface); min-width: 60px;
+}
+.day-pill:hover { border-color: var(--accent); }
+.day-pill.active { background: var(--accent); border-color: var(--accent); color: #0d0f14; }
+.day-pill .day-name { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: .7; }
+.day-pill .day-num { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; }
+
+/* Stats */
+.stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px; position: relative; overflow: hidden;
+}
+.stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+.stat-card.green::before { background: var(--accent); }
+.stat-card.purple::before { background: var(--accent2); }
+.stat-card.pink::before { background: var(--accent3); }
+.stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 5px; }
+.stat-value { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; }
+.stat-card.green .stat-value { color: var(--accent); }
+.stat-card.purple .stat-value { color: var(--accent2); }
+.stat-card.pink .stat-value { color: var(--accent3); }
+
+/* Progress */
+.progress-wrap { margin-bottom: 28px; }
+.progress-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; display:flex; justify-content:space-between; }
+.progress-track { height: 6px; background: var(--border); border-radius: 10px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius:10px; transition: width .4s ease; }
+
+/* Pomodoro */
+.pomo-wrap {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 22px 24px 20px; margin-bottom: 28px; position: relative; overflow: hidden;
+}
+.pomo-wrap::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+}
+.pomo-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:10px; }
+.pomo-title { font-family:'Syne',sans-serif; font-size:15px; font-weight:700; }
+.pomo-mode-btns { display:flex; gap:6px; }
+.pomo-mode-btn {
+  font-family:'DM Mono',monospace; font-size:11px; padding:4px 10px;
+  border-radius:20px; border: 1px solid var(--border); background: none;
+  color: var(--muted); cursor:pointer; transition:all .2s;
+}
+.pomo-mode-btn.active { background: var(--accent); color:#0d0f14; border-color: var(--accent); font-weight:600; }
+
+.pomo-body { display:flex; align-items:center; gap:28px; }
+.pomo-ring-wrap { position:relative; flex-shrink:0; }
+.pomo-ring-wrap svg { transform: rotate(-90deg); }
+.pomo-ring-bg { fill:none; stroke: var(--border); stroke-width:6; }
+.pomo-ring-fg { fill:none; stroke: var(--accent); stroke-width:6; stroke-linecap:round; transition: stroke-dashoffset .8s linear, stroke .4s; }
+.pomo-time {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  font-family:'Syne',sans-serif; font-size:26px; font-weight:800; color: var(--text); letter-spacing:-1px;
+}
+.pomo-controls { display:flex; flex-direction:column; gap:8px; flex:1; }
+.pomo-status { font-size:11px; color: var(--muted); }
+.pomo-label { font-family:'Syne',sans-serif; font-size:17px; font-weight:700; color: var(--accent); }
+.pomo-rounds { font-size:11px; color:var(--muted); }
+.pomo-btn-row { display:flex; gap:8px; margin-top:4px; }
+.pomo-btn {
+  font-family:'Syne',sans-serif; font-size:13px; font-weight:700;
+  padding:8px 18px; border-radius:8px; border:none; cursor:pointer; transition:all .15s;
+}
+.pomo-btn.primary { background: var(--accent); color:#0d0f14; }
+.pomo-btn.primary:hover { opacity:.85; }
+.pomo-btn.secondary { background:none; border:1px solid var(--border); color:var(--muted); font-size:12px; }
+.pomo-btn.secondary:hover { border-color:var(--accent); color:var(--accent); }
+.pomo-dots-row { display:flex; gap:6px; margin-top:6px; }
+.pomo-dot { width:10px; height:10px; border-radius:50%; border:1px solid var(--border); background:var(--surface); transition: background .3s; }
+.pomo-dot.filled { background: var(--accent); border-color: var(--accent); }
+
+/* Add form */
+.add-form {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; margin-bottom: 26px;
+  display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 10px; align-items: end;
+}
+.field { display:flex; flex-direction:column; gap:6px; }
+.field label { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); }
+.field input, .field select {
+  background: var(--bg); border: 1px solid var(--border); border-radius:8px;
+  color: var(--text); font-family:'DM Mono',monospace; font-size:13px;
+  padding:9px 12px; outline:none; transition: border-color .2s;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field select option { background: var(--card); }
+.btn-add {
+  background: var(--accent); color:#0d0f14; border:none; border-radius:8px;
+  font-family:'Syne',sans-serif; font-weight:700; font-size:13px;
+  padding:10px 18px; cursor:pointer; transition:opacity .2s, transform .1s;
+  white-space:nowrap; align-self:flex-end;
+}
+.btn-add:hover { opacity:.85; }
+.btn-add:active { transform:scale(.97); }
+
+/* Sessions */
+.section-title {
+  font-family:'DM Serif Display',serif; font-size:21px; margin-bottom:14px;
+  color:var(--text); display:flex; align-items:center; gap:10px;
+}
+.section-title .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); display:inline-block; }
+.sessions { display:flex; flex-direction:column; gap:10px; }
+.session-card {
+  background: var(--card); border:1px solid var(--border); border-radius:var(--radius);
+  padding:14px 16px; display:grid; grid-template-columns:4px 1fr auto auto;
+  gap:0 14px; align-items:center; animation: slideIn .25s ease; position:relative; overflow:hidden;
+}
+@keyframes slideIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.session-card.done { opacity:.4; }
+.session-card.done .session-subject { text-decoration:line-through; }
+.session-accent { border-radius:4px; height:100%; position:absolute; left:0; top:0; width:4px; }
+.session-info { padding-left:6px; }
+.session-subject { font-family:'Syne',sans-serif; font-size:15px; font-weight:600; margin-bottom:3px; }
+.session-meta { font-size:11px; color:var(--muted); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.session-tag { font-size:10px; padding:2px 8px; border-radius:20px; font-weight:500; text-transform:uppercase; letter-spacing:.5px; }
+.session-time { font-family:'Syne',sans-serif; font-size:19px; font-weight:800; color:var(--muted); text-align:right; white-space:nowrap; }
+.actions { display:flex; gap:6px; align-items:center; }
+.btn-done, .btn-del, .btn-pomo {
+  background:none; border:1px solid var(--border); border-radius:8px; color:var(--muted);
+  width:32px; height:32px; cursor:pointer; font-size:13px; transition:all .15s;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.btn-done:hover { border-color:var(--accent); color:var(--accent); }
+.btn-del:hover  { border-color:var(--accent3); color:var(--accent3); }
+.btn-pomo:hover { border-color:var(--accent2); color:var(--accent2); }
+.empty-state {
+  text-align:center; padding:44px 20px; color:var(--muted); font-size:13px;
+  border:1px dashed var(--border); border-radius:var(--radius);
+}
+.empty-state .emoji { font-size:34px; margin-bottom:10px; display:block; }
+
+@media(max-width:620px){
+  .add-form { grid-template-columns:1fr 1fr; }
+  .btn-add { grid-column:span 2; }
+  .stats-row { grid-template-columns:1fr; }
+  .pomo-body { flex-direction:column; align-items:flex-start; }
+  .pomo-mode-btns { flex-wrap:wrap; }
+}
+</style>
+</head>
+<body>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="app">
+
+  <header>
+    <div>
+      <div class="logo">Study<span>Arc</span></div>
+      <div class="date-badge" id="fullDate"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+      <div class="theme-bar">
+        <div class="theme-dot active" data-t="default" title="Emerald" onclick="setTheme('default',this)"></div>
+        <div class="theme-dot" data-t="aurora"  title="Aurora"  onclick="setTheme('aurora',this)"></div>
+        <div class="theme-dot" data-t="ember"   title="Ember"   onclick="setTheme('ember',this)"></div>
+        <div class="theme-dot" data-t="galaxy"  title="Galaxy"  onclick="setTheme('galaxy',this)"></div>
+        <div class="theme-dot" data-t="sage"    title="Sage"    onclick="setTheme('sage',this)"></div>
+      </div>
+      <div class="date-badge">Theme</div>
+    </div>
+  </header>
+
+  <div class="week-strip" id="weekStrip"></div>
+
+  <div class="stats-row">
+    <div class="stat-card green"><div class="stat-label">Sessions Today</div><div class="stat-value" id="statToday">0</div></div>
+    <div class="stat-card purple"><div class="stat-label">Hours Planned</div><div class="stat-value" id="statHours">0h</div></div>
+    <div class="stat-card pink"><div class="stat-label">Completed</div><div class="stat-value" id="statDone">0%</div></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label"><span>Today's Progress</span><span id="progressText">0 / 0 sessions</span></div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- POMODORO -->
+  <div class="pomo-wrap">
+    <div class="pomo-header">
+      <div class="pomo-title">🍅 Pomodoro Timer</div>
+      <div class="pomo-mode-btns">
+        <button class="pomo-mode-btn active" id="modeWork"  onclick="setPomoMode('work')">Focus</button>
+        <button class="pomo-mode-btn"        id="modeShort" onclick="setPomoMode('short')">Short Break</button>
+        <button class="pomo-mode-btn"        id="modeLong"  onclick="setPomoMode('long')">Long Break</button>
+      </div>
+    </div>
+    <div class="pomo-body">
+      <div class="pomo-ring-wrap">
+        <svg width="110" height="110" viewBox="0 0 110 110">
+          <circle class="pomo-ring-bg" cx="55" cy="55" r="48"/>
+          <circle class="pomo-ring-fg" id="pomoRing" cx="55" cy="55" r="48"
+            stroke-dasharray="301.59" stroke-dashoffset="0"/>
+        </svg>
+        <div class="pomo-time" id="pomoTime">25:00</div>
+      </div>
+      <div class="pomo-controls">
+        <div class="pomo-status" id="pomoStatus">Ready to focus</div>
+        <div class="pomo-label"  id="pomoLabel">Focus Session</div>
+        <div class="pomo-rounds" id="pomoRounds">Round 1 of 4</div>
+        <div class="pomo-btn-row">
+          <button class="pomo-btn primary"   id="pomoBtnMain" onclick="togglePomo()">▶ Start</button>
+          <button class="pomo-btn secondary" onclick="resetPomo()">↺ Reset</button>
+          <button class="pomo-btn secondary" onclick="skipPomo()">⏭ Skip</button>
+        </div>
+        <div class="pomo-dots-row" id="pomoDots"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD FORM -->
+  <div class="add-form">
+    <div class="field"><label>Subject</label><input id="inSubject" type="text" placeholder="e.g. Calculus"/></div>
+    <div class="field"><label>Duration (min)</label><input id="inDuration" type="number" placeholder="e.g. 60" min="5" max="480"/></div>
+    <div class="field"><label>Start time</label><input id="inTime" type="time"/></div>
+    <div class="field"><label>Tag</label>
+      <select id="inTag">
+        <option value="study">📚 Study</option>
+        <option value="review">🔁 Review</option>
+        <option value="practice">✏️ Practice</option>
+        <option value="reading">📖 Reading</option>
+        <option value="project">💡 Project</option>
+      </select>
+    </div>
+    <button class="btn-add" onclick="addSession()">+ Add</button>
+  </div>
+
+  <div class="section-title"><span class="dot"></span><span id="dayLabel">Today's Sessions</span></div>
+  <div class="sessions" id="sessionsList"></div>
+</div>
+
+<script>
+/* ── THEME ── */
+function setTheme(t, el) {
+  document.body.dataset.theme = (t === 'default') ? '' : t;
+  document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
+  (el || document.querySelector(`.theme-dot[data-t="${t}"]`)).classList.add('active');
+  localStorage.setItem('studyarc_theme', t);
+}
+(function initTheme(){
+  const t = localStorage.getItem('studyarc_theme') || 'default';
+  if (t !== 'default') document.body.dataset.theme = t;
+  const el = document.querySelector(`.theme-dot[data-t="${t}"]`);
+  if (el) { document.querySelectorAll('.theme-dot').forEach(d=>d.classList.remove('active')); el.classList.add('active'); }
+})();
+
+/* ── POMODORO ── */
+const DURATIONS = { work:25*60, short:5*60, long:15*60 };
+const LABELS    = { work:'Focus Session', short:'Short Break', long:'Long Break' };
+const CIRC = 2 * Math.PI * 48; // ≈ 301.59
+
+let pomoMode='work', pomoSec=25*60, pomoTotal=25*60;
+let pomoRunning=false, pomoInterval=null, pomoRound=1, pomoCompletedRounds=0;
+
+function renderPomo(){
+  const m=String(Math.floor(pomoSec/60)).padStart(2,'0');
+  const s=String(pomoSec%60).padStart(2,'0');
+  document.getElementById('pomoTime').textContent=`${m}:${s}`;
+  const pct = pomoSec/pomoTotal;
+  document.getElementById('pomoRing').style.strokeDashoffset = CIRC*(1-pct);
+  document.getElementById('pomoLabel').textContent  = LABELS[pomoMode];
+  document.getElementById('pomoRounds').textContent = `Round ${pomoRound} of 4`;
+  document.getElementById('pomoBtnMain').textContent= pomoRunning ? '⏸ Pause' : '▶ Start';
+  document.getElementById('pomoStatus').textContent = pomoRunning
+    ? (pomoMode==='work' ? 'Stay focused! 🎯' : 'Recharge ☕')
+    : (pomoSec===pomoTotal ? 'Ready to go' : 'Paused');
+  // ring color
+  const ringColors={work:'var(--accent)',short:'var(--accent2)',long:'var(--accent3)'};
+  document.getElementById('pomoRing').style.stroke = ringColors[pomoMode];
+  // dots
+  const dots=document.getElementById('pomoDots');
+  dots.innerHTML='';
+  for(let i=0;i<4;i++){
+    const d=document.createElement('div');
+    d.className='pomo-dot'+(i<pomoCompletedRounds%4?' filled':'');
+    dots.appendChild(d);
+  }
+}
+
+function togglePomo(){
+  if(pomoRunning){
+    clearInterval(pomoInterval); pomoRunning=false; renderPomo();
+  } else {
+    pomoRunning=true;
+    pomoInterval=setInterval(()=>{
+      if(pomoSec>0){ pomoSec--; renderPomo(); }
+      else { clearInterval(pomoInterval); pomoRunning=false; pomoDone(); }
+    },1000);
+    renderPomo();
+  }
+}
+
+function pomoDone(){
+  if(pomoMode==='work'){
+    pomoCompletedRounds++;
+    pomoRound = (pomoRound%4)+1;
+    const nextMode = (pomoCompletedRounds%4===0) ? 'long' : 'short';
+    setPomoMode(nextMode);
+  } else {
+    setPomoMode('work');
+  }
+}
+
+function resetPomo(){
+  clearInterval(pomoInterval); pomoRunning=false;
+  pomoSec=pomoTotal; renderPomo();
+}
+
+function skipPomo(){ clearInterval(pomoInterval); pomoRunning=false; pomoDone(); }
+
+function setPomoMode(mode){
+  clearInterval(pomoInterval); pomoRunning=false;
+  pomoMode=mode; pomoTotal=DURATIONS[mode]; pomoSec=pomoTotal;
+  document.querySelectorAll('.pomo-mode-btn').forEach(b=>b.classList.remove('active'));
+  const map={work:'modeWork',short:'modeShort',long:'modeLong'};
+  document.getElementById(map[mode]).classList.add('active');
+  renderPomo();
+}
+renderPomo();
+
+/* ── PLANNER ── */
+const COLORS={
+  study:   {bg:'rgba(110,231,183,.15)',text:'#6ee7b7',accent:'#6ee7b7'},
+  review:  {bg:'rgba(129,140,248,.15)',text:'#818cf8',accent:'#818cf8'},
+  practice:{bg:'rgba(244,114,182,.15)',text:'#f472b6',accent:'#f472b6'},
+  reading: {bg:'rgba(251,191,36,.15)', text:'#fbbf24',accent:'#fbbf24'},
+  project: {bg:'rgba(34,211,238,.15)', text:'#22d3ee',accent:'#22d3ee'},
+};
+const TAG_LABELS={study:'📚 Study',review:'🔁 Review',practice:'✏️ Practice',reading:'📖 Reading',project:'💡 Project'};
+
+let sessions=JSON.parse(localStorage.getItem('studyarc_sessions')||'[]');
+let selectedDate=todayStr();
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function save(){ localStorage.setItem('studyarc_sessions',JSON.stringify(sessions)); }
+function formatDate(str){
+  return new Date(str+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+}
+
+function buildWeekStrip(){
+  const strip=document.getElementById('weekStrip'); strip.innerHTML='';
+  const today=new Date();
+  for(let i=-3;i<=3;i++){
+    const d=new Date(today); d.setDate(today.getDate()+i);
+    const str=d.toISOString().slice(0,10);
+    const pill=document.createElement('div');
+    pill.className='day-pill'+(str===selectedDate?' active':'');
+    pill.innerHTML=`<span class="day-name">${d.toLocaleDateString('en-US',{weekday:'short'})}</span><span class="day-num">${d.getDate()}</span>`;
+    pill.onclick=()=>{selectedDate=str;buildWeekStrip();renderSessions();};
+    strip.appendChild(pill);
+  }
+  document.getElementById('fullDate').textContent=formatDate(selectedDate);
+  document.getElementById('dayLabel').textContent=selectedDate===todayStr()?"Today's Sessions":`Sessions — ${formatDate(selectedDate)}`;
+}
+
+function renderSessions(){
+  const list=document.getElementById('sessionsList');
+  const days=sessions.filter(s=>s.date===selectedDate).sort((a,b)=>a.time.localeCompare(b.time));
+  list.innerHTML='';
+  if(!days.length){
+    list.innerHTML=`<div class="empty-state"><span class="emoji">📅</span>No sessions planned yet.<br/>Add one above to get started.</div>`;
+  } else {
+    days.forEach(s=>{
+      const c=COLORS[s.tag]||COLORS.study;
+      const card=document.createElement('div');
+      card.className='session-card'+(s.done?' done':'');
+      card.innerHTML=`
+        <div class="session-accent" style="background:${c.accent}"></div>
+        <div class="session-info">
+          <div class="session-subject">${escHtml(s.subject)}</div>
+          <div class="session-meta">
+            <span>${s.time||'—'}</span>
+            <span class="session-tag" style="background:${c.bg};color:${c.text}">${TAG_LABELS[s.tag]}</span>
+          </div>
+        </div>
+        <div class="session-time">${s.duration}<span style="font-size:11px;font-weight:400;color:var(--muted)">m</span></div>
+        <div class="actions">
+          <button class="btn-pomo" title="Start Pomodoro" onclick="launchPomo('${escHtml(s.subject)}')">🍅</button>
+          <button class="btn-done" title="${s.done?'Undo':'Done'}" onclick="toggleDone('${s.id}')">${s.done?'↩':'✓'}</button>
+          <button class="btn-del"  title="Delete" onclick="deleteSession('${s.id}')">✕</button>
+        </div>`;
+      list.appendChild(card);
+    });
+  }
+  const total=days.length, done=days.filter(s=>s.done).length;
+  const totalMin=days.reduce((a,s)=>a+(+s.duration||0),0);
+  document.getElementById('statToday').textContent=total;
+  document.getElementById('statHours').textContent=(totalMin/60).toFixed(1).replace(/\.0$/,'')+'h';
+  document.getElementById('statDone').textContent=total?Math.round(done/total*100)+'%':'0%';
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressText').textContent=`${done} / ${total} sessions`;
+}
+
+function launchPomo(subject){
+  setPomoMode('work');
+  document.getElementById('pomoStatus').textContent=`Focusing on: ${subject}`;
+  document.querySelector('.pomo-wrap').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function addSession(){
+  const subject=document.getElementById('inSubject').value.trim();
+  const duration=document.getElementById('inDuration').value.trim();
+  const time=document.getElementById('inTime').value;
+  const tag=document.getElementById('inTag').value;
+  if(!subject||!duration){alert('Please enter a subject and duration.');return;}
+  sessions.push({id:Date.now().toString(36),date:selectedDate,subject,duration,time,tag,done:false});
+  save();
+  document.getElementById('inSubject').value='';
+  document.getElementById('inDuration').value='';
+  renderSessions();
+}
+
+function toggleDone(id){const s=sessions.find(s=>s.id===id);if(s){s.done=!s.done;save();renderSessions();}}
+function deleteSession(id){sessions=sessions.filter(s=>s.id!==id);save();renderSessions();}
+function escHtml(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+document.getElementById('inTime').value=new Date().toTimeString().slice(0,5);
+buildWeekStrip();
+renderSessions();
+
+// Register service worker for PWA / offline support
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
